@@ -49,7 +49,7 @@ use Sunnysideup\EcommerceProductVariation\Tasks\EcommerceProductVariationTaskDel
  * EXP: Check for use of $this->anyVar and replace with $this->anyVar[$this->owner->ID] or consider turning the class into a trait
  * ### @@@@ STOP REPLACEMENT @@@@ ###
  */
-class ProductWithVariationDecorator extends DataExtension
+class ProductWithVariationDecorator extends Extension
 {
     /**
      * what class do we use for Variations.
@@ -299,7 +299,7 @@ class ProductWithVariationDecorator extends DataExtension
                     'ProductVariations'
                 );
             }
-            if (class_exists(\Sunnysideup\DataobjectSorter\DataObjectOneFieldUpdateController)) {
+            if (class_exists(\Sunnysideup\DataobjectSorter\DataObjectOneFieldUpdateController::class)) {
                 $linkForAllowSale = \Sunnysideup\DataobjectSorter\DataObjectOneFieldUpdateController::popup_link(
                     ProductVariation::class,
                     'AllowPurchase',
@@ -345,11 +345,11 @@ class ProductWithVariationDecorator extends DataExtension
      */
     public function getVariationsTable()
     {
-        if (class_exists(\Symbiote\GridFieldExtensions\GridFieldEditableColumns)) {
+        if (class_exists(\Symbiote\GridFieldExtensions\GridFieldEditableColumns::class)) {
             $oldSummaryFields = Config::inst()->get(ProductVariation::class, 'summary_fields');
             $oldSummaryFields['AllowPurchase'] = $oldSummaryFields['AllowPurchaseNice'];
             unset($oldSummaryFields['AllowPurchaseNice']);
-            Config::inst()->Update(ProductVariation::class, 'summary_fields', $oldSummaryFields);
+            Config::modify()->set(ProductVariation::class, 'summary_fields', $oldSummaryFields);
             $gridFieldConfig = GridFieldConfig::create();
             $gridFieldConfig->addComponent(new GridFieldToolbarHeader());
             $gridFieldConfig->addComponent($sort = new GridFieldSortableHeader());

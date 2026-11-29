@@ -138,7 +138,7 @@ class ProductWithVariationDecoratorController extends Extension
                 )
             );
             $requiredfields[] = 'Quantity';
-            $requiredFieldsClass = RequiredFields::class;
+            $requiredFieldsClass = RequiredFieldsValidator::class;
             $validator = $requiredFieldsClass::create($requiredfields);
             $form = Form::create(
                 $this->owner,
