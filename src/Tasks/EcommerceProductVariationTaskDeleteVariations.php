@@ -2,6 +2,9 @@
 
 namespace Sunnysideup\EcommerceProductVariation\Tasks;
 
+use Symfony\Component\Console\Input\InputInterface;
+use SilverStripe\PolyExecution\PolyOutput;
+use Symfony\Component\Console\Command\Command;
 use SilverStripe\Dev\BuildTask;
 
 /**
@@ -21,9 +24,9 @@ class EcommerceProductVariationTaskDeleteVariations extends BuildTask
 {
     protected $verbose = true;
 
-    protected $title = 'Deletes all the variations and associated data from a product';
+    protected string $title = 'Deletes all the variations and associated data from a product';
 
-    protected $description = 'CAREFUL: the developer will need to supply the ID as a get variable (?productid=XXX) as well as a test / live flag (?live=1, default is test) for the product and variations will be deleted without keeping a history.';
+    protected static string $description = 'CAREFUL: the developer will need to supply the ID as a get variable (?productid=XXX) as well as a test / live flag (?live=1, default is test) for the product and variations will be deleted without keeping a history.';
 
     public static function create_link($product)
     {
@@ -35,15 +38,16 @@ class EcommerceProductVariationTaskDeleteVariations extends BuildTask
         if ($product) {
             return 'dev/tasks/EcommerceProductVariationTaskDeleteVariations/?productid=' . $product->ID . '&live=1&silent=1';
         }
+        return null;
     }
 
-    public function run($request)
+    protected function execute(InputInterface $input, PolyOutput $output): int
     {
         $productVariationArrayID = [];
         if (empty($_GET['silent'])) {
             $this->verbose = true;
         } else {
-            $this->verbose = intval($_GET['silent']) === 1 ? false : true;
+            $this->verbose = intval($_GET['silent']) !== 1;
         }
         if (empty($_GET['productid'])) {
             $productID = 0;
@@ -55,7 +59,7 @@ class EcommerceProductVariationTaskDeleteVariations extends BuildTask
         if (empty($_GET['live'])) {
             $live = false;
         } else {
-            $live = intval($_GET['live']) === 1 ? true : false;
+            $live = intval($_GET['live']) === 1;
         }
         if ($live) {
             if ($this->verbose) {
@@ -72,7 +76,7 @@ class EcommerceProductVariationTaskDeleteVariations extends BuildTask
             $products = null;
             $product = Product::get()->byID($productID);
             if ($product) {
-                $products = new ArrayList();
+                $products = ArrayList::create();
                 $products->push($product);
             }
         }
@@ -176,5 +180,6 @@ class EcommerceProductVariationTaskDeleteVariations extends BuildTask
             }
         }
         DB::alteration_message('Completed', 'created');
+        return Command::SUCCESS;
     }
 }

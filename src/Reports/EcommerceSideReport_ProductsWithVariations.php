@@ -65,7 +65,7 @@ class EcommerceSideReport_ProductsWithVariations extends Report
         if (class_exists(ProductVariation::class)) {
             return Product::get()
                 ->where('"ProductVariation"."ID" IS NULL ')
-                ->sort('FullSiteTreeSort')
+                ->sort(['FullSiteTreeSort' => 'ASC'])
                 ->leftJoin(ProductVariation::class, '"ProductVariation"."ProductID" = "Product' . $stage . '"."ID"');
         }
         return Product::get();
@@ -89,6 +89,6 @@ class EcommerceSideReport_ProductsWithVariations extends Report
      */
     public function getParameterFields()
     {
-        return new FieldList();
+        return FieldList::create();
     }
 }

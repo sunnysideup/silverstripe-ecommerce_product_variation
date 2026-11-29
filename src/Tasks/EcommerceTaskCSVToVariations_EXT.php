@@ -28,6 +28,6 @@ class EcommerceTaskCSVToVariations_EXT extends Extension
 
     public function ecommercetaskcsvtovariations($request)
     {
-        $this->owner->runTask('ecommercetaskcsvtovariations', $request);
+        $this->getOwner()->runTask('ecommercetaskcsvtovariations', $request);
     }
 }

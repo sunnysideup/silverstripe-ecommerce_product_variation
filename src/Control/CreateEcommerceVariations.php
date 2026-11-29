@@ -6,7 +6,6 @@ use SilverStripe\Control\Controller;
 use SilverStripe\Control\Director;
 use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Control\HTTPResponse_Exception;
-use SilverStripe\Core\Convert;
 use SilverStripe\ORM\DB;
 use SilverStripe\Security\Permission;
 use SilverStripe\Security\Security;
@@ -134,7 +133,7 @@ class CreateEcommerceVariations extends Controller
      */
     private static $url_segment = 'createecommercevariations';
 
-    public function init()
+    protected function init()
     {
         parent::init();
         Versioned::set_reading_mode('Stage.Stage');
@@ -227,7 +226,7 @@ class CreateEcommerceVariations extends Controller
                 $this->_selectedvalueid = $this->_product->getArrayOfLinkedProductAttributeValueIDs();
             }
             if ($cpt > 0) {
-                $this->_message = ($cpt === 1 ? '1 new variation has' : "${cpt} new variations have") . ' been created successfully';
+                $this->_message = ($cpt === 1 ? '1 new variation has' : "{$cpt} new variations have") . ' been created successfully';
             } else {
                 $this->_message = 'No new variations created';
             }
@@ -321,7 +320,7 @@ class CreateEcommerceVariations extends Controller
             }
             $obj->{$this->_namefield} = $this->_value;
             $obj->write();
-            $this->_message = _t('CreateEcommerceVariations.HASBEENRENAMED', "${name} has been renamed to " . $this->_value, '.');
+            $this->_message = _t('CreateEcommerceVariations.HASBEENRENAMED', "{$name} has been renamed to " . $this->_value, '.');
         } else {
             $this->_message = _t('CreateEcommerceVariations.CANNOTBEFOUND', 'Entry can not be found.');
             $this->_messageclass = 'bad';
@@ -390,9 +389,9 @@ class CreateEcommerceVariations extends Controller
                 $obj->destroy();
                 $this->_selectedtypeid = $this->_product->getArrayOfLinkedProductAttributeTypeIDs();
                 $this->_selectedvalueid = $this->_product->getArrayOfLinkedProductAttributeValueIDs();
-                $this->_message = _t('CreateEcommerceVariations.HASBEENDELETED', "${name} has been deleted.");
+                $this->_message = _t('CreateEcommerceVariations.HASBEENDELETED', "{$name} has been deleted.");
             } else {
-                $this->_message = _t('CreateEcommerceVariations.CANNOTBEDELETED', "${name} can not be deleted (it is probably used in a sale).");
+                $this->_message = _t('CreateEcommerceVariations.CANNOTBEDELETED', "{$name} can not be deleted (it is probably used in a sale).");
                 $this->_messageclass = 'bad';
             }
         } else {

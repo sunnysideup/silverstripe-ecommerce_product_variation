@@ -28,6 +28,6 @@ class EcommerceProductVariationTaskDeleteAll_EXT extends Extension
 
     public function ecommerceproductvariationtaskdeleteall($request)
     {
-        $this->owner->runTask('ecommerceproductvariationtaskdeleteall', $request);
+        $this->getOwner()->runTask('ecommerceproductvariationtaskdeleteall', $request);
     }
 }
