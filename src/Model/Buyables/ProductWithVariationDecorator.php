@@ -18,7 +18,16 @@ use SilverStripe\Forms\GridField\GridFieldToolbarHeader;
 use SilverStripe\Forms\LabelField;
 use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\Tab;
-use SilverStripe\ORM\DataExtension;
+
+/**
+  * ### @@@@ START REPLACEMENT @@@@ ###
+  * WHY: automated upgrade
+  * OLD: SilverStripe\ORM\DataExtension
+  * NEW: SilverStripe\Core\Extension ...  (COMPLEX)
+  * EXP: Removed deprecated class SilverStripe\ORM\DataExtension - subclass SilverStripe\Core\Extension instead. See: https://docs.silverstripe.org/en/6/changelogs/6.0.0/
+  * ### @@@@ STOP REPLACEMENT @@@@ ###
+  */
+use SilverStripe\Core\Extension;
 use SilverStripe\ORM\DB;
 use SilverStripe\Versioned\Versioned;
 use Sunnysideup\Ecommerce\Model\Money\EcommerceCurrency;

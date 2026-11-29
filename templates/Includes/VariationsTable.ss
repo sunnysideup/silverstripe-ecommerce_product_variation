@@ -1,7 +1,7 @@
-<table class="quantityTable" summary="<% _t("PRODUCTOPTIONS","Product Options") %>">
+<table class="quantityTable" summary="<%t PRODUCTOPTIONS 'Product Options' %>">
     <thead>
         <tr>
-            <th scope="col" class="description"><% _t("Product.VARIATIONDESCRIPTIONLABEL", "") %>&nbsp;</th>
+            <th scope="col" class="description"><%t Product.VARIATIONDESCRIPTIONLABEL '' %>&nbsp;</th>
 <% if VariationAttributes %>
     <% loop VariationAttributes %>
             <th scope="col" class="label">$Label</th>
@@ -9,7 +9,7 @@
         <% else %>
             <th scope="col" class="label">Variation</th>
 <% end_if %>
-            <th scope="col" class="price"><% _t("PRICE","Price") %> ($Cart.CurrencyUsed.Code.UpperCase)</th>
+            <th scope="col" class="price"><%t PRICE 'Price' %> ($Cart.CurrencyUsed.Code.UpperCase)</th>
             <th scope="col" class="actionCell">&nbsp;</th>
         </tr>
     </thead>
