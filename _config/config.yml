@@ -14,13 +14,10 @@ Sunnysideup\Ecommerce\Pages\ProductController:
     - addvariation
 SilverStripe\Admin\LeftAndMain:
   extra_requirements_javascript:
-    - framework/thirdparty/jquery/jquery.js
-    - framework/thirdparty/jquery-entwine/dist/jquery.entwine-dist.js
-    - ecommerce_product_variation/javascript/CreateEcommerceVariationsField.js
-    - ecommerce_product_variation/javascript/DeleteEcommerceVariations.js
-  extra_requirements_themedCss:
-    Sunnysideup\EcommerceProductVariation\Form\CreateEcommerceVariationsField:
-      media: ecommerce_product_variation
+    - 'sunnysideup/ecommerce_product_variation: client/javascript/CreateEcommerceVariationsField.js'
+    - 'sunnysideup/ecommerce_product_variation: client/javascript/DeleteEcommerceVariations.js'
+  extra_requirements_css:
+    - 'sunnysideup/ecommerce_product_variation: client/css/CreateEcommerceVariationsField.css'
 Sunnysideup\Ecommerce\Cms\Dev\EcommerceDatabaseAdmin:
   extensions:
     - Sunnysideup\EcommerceProductVariation\Tasks\EcommerceProductVariationTaskDeleteVariations_EXT
@@ -33,11 +30,11 @@ Sunnysideup\Ecommerce\Cms\ProductConfigModelAdmin:
     - Sunnysideup\EcommerceProductVariation\Model\TypesAndValues\ProductAttributeValue
 ---
 Only:
-  classexists: 'DataObjectSorterDOD'
+  classexists: 'Sunnysideup\DataObjectSorter\DataObjectSorterDOD'
 ---
 Sunnysideup\EcommerceProductVariation\Model\TypesAndValues\ProductAttributeValue:
   extensions:
-    - DataObjectSorterDOD
+    - Sunnysideup\DataObjectSorter\DataObjectSorterDOD
 Sunnysideup\EcommerceProductVariation\Model\TypesAndValues\ProductAttributeType:
   extensions:
-    - DataObjectSorterDOD
+    - Sunnysideup\DataObjectSorter\DataObjectSorterDOD

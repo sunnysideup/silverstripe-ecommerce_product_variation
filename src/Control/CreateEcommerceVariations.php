@@ -149,10 +149,10 @@ class CreateEcommerceVariations extends Controller
             $this->_id = intval($_GET['id']);
         }
         if (isset($_GET['value'])) {
-            $this->_value = urldecode($_GET['value']);
+            $this->_value = strip_tags(urldecode($_GET['value']));
         }
         if (isset($_GET['position'])) {
-            $this->_position = intval($_GET['_position']);
+            $this->_position = intval($_GET['position']);
         }
         if ($this->_typeorvalue === 'type') {
             $this->_classname = ProductAttributeType::class;
@@ -165,7 +165,7 @@ class CreateEcommerceVariations extends Controller
         $this->_productID = $this->request->param('ProductID');
         $this->_product = Product::get()->byID($this->_productID);
         if (! $this->_product) {
-            user_error('could not find product for ID: ' . $this->_productID, E_USER_WARNING);
+            throw new HTTPResponse_Exception('Product not found', 404);
         }
         $this->_selectedtypeid = $this->_product->getArrayOfLinkedProductAttributeTypeIDs();
         $this->_selectedvalueid = $this->_product->getArrayOfLinkedProductAttributeValueIDs();
@@ -417,8 +417,9 @@ class CreateEcommerceVariations extends Controller
     public function cansavevariation()
     {
         $variation = null;
+        $values = [];
         if (isset($_GET['variation'])) {
-            $obj = ProductVariation::get()->byID(intval($_GET['variation']));
+            $variation = ProductVariation::get()->byID(intval($_GET['variation']));
         }
         foreach ($this->_selectedtypeid as $typeID) {
             if (isset($_GET[$typeID])) {
