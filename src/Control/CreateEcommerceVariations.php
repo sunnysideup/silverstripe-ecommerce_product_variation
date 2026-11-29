@@ -4,6 +4,8 @@ namespace Sunnysideup\EcommerceProductVariation\Control;
 
 use SilverStripe\Control\Controller;
 use SilverStripe\Control\Director;
+use SilverStripe\Control\HTTPResponse;
+use SilverStripe\Control\HTTPResponse_Exception;
 use SilverStripe\Core\Convert;
 use SilverStripe\ORM\DB;
 use SilverStripe\Security\Permission;
@@ -138,7 +140,8 @@ class CreateEcommerceVariations extends Controller
         Versioned::set_reading_mode('Stage.Stage');
         $shopAdminCode = EcommerceConfig::get(EcommerceRole::class, 'admin_permission_code');
         if (! Permission::check('CMS_ACCESS_CMSMain') && ! Permission::check($shopAdminCode)) {
-            return Security::permissionFailure($this, _t('Security.PERMFAILURE', ' This page is secured and you need CMS rights to access it. Enter your credentials below and we will send you right along.'));
+            $failure = Security::permissionFailure($this, _t('Security.PERMFAILURE', ' This page is secured and you need CMS rights to access it. Enter your credentials below and we will send you right along.'));
+            throw new HTTPResponse_Exception($failure instanceof HTTPResponse ? $failure : $this->getResponse(), 403);
         }
         if (isset($_GET['typeorvalue'])) {
             $this->_typeorvalue = $_GET['typeorvalue'];
@@ -271,7 +274,7 @@ class CreateEcommerceVariations extends Controller
                 $result['Types'][] = $resultType;
             }
         }
-        $this->output = Convert::array2json($result);
+        $this->output = json_encode($result);
         return $this->output;
     }
 

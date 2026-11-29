@@ -57,7 +57,7 @@ class CreateEcommerceVariationsField extends LiteralField
     public function AttributeSorterLink()
     {
         $singleton = singleton(ProductAttributeType::class);
-        if (class_exists(\Sunnysideup\DataobjectSorter\DataObjectSorterController) && $singleton->hasExtension('DataObjectSorterDOD')) {
+        if (class_exists(\Sunnysideup\DataobjectSorter\DataObjectSorterController::class) && $singleton->hasExtension('DataObjectSorterDOD')) {
 
             /**
              * ### @@@@ START REPLACEMENT @@@@ ###
@@ -74,7 +74,7 @@ class CreateEcommerceVariationsField extends LiteralField
     public function ValueSorterLink()
     {
         $singleton = singleton(ProductAttributeValue::class);
-        if (class_exists(\Sunnysideup\DataobjectSorter\DataObjectSorterController) && $singleton->hasExtension('DataObjectSorterDOD')) {
+        if (class_exists(\Sunnysideup\DataobjectSorter\DataObjectSorterController::class) && $singleton->hasExtension('DataObjectSorterDOD')) {
 
             /**
              * ### @@@@ START REPLACEMENT @@@@ ###

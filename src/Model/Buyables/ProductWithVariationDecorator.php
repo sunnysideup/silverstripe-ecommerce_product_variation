@@ -18,7 +18,16 @@ use SilverStripe\Forms\GridField\GridFieldToolbarHeader;
 use SilverStripe\Forms\LabelField;
 use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\Tab;
-use SilverStripe\ORM\DataExtension;
+
+/**
+  * ### @@@@ START REPLACEMENT @@@@ ###
+  * WHY: automated upgrade
+  * OLD: SilverStripe\ORM\DataExtension
+  * NEW: SilverStripe\Core\Extension ...  (COMPLEX)
+  * EXP: Removed deprecated class SilverStripe\ORM\DataExtension - subclass SilverStripe\Core\Extension instead. See: https://docs.silverstripe.org/en/6/changelogs/6.0.0/
+  * ### @@@@ STOP REPLACEMENT @@@@ ###
+  */
+use SilverStripe\Core\Extension;
 use SilverStripe\ORM\DB;
 use SilverStripe\Versioned\Versioned;
 use Sunnysideup\Ecommerce\Model\Money\EcommerceCurrency;
@@ -40,7 +49,7 @@ use Sunnysideup\EcommerceProductVariation\Tasks\EcommerceProductVariationTaskDel
  * EXP: Check for use of $this->anyVar and replace with $this->anyVar[$this->owner->ID] or consider turning the class into a trait
  * ### @@@@ STOP REPLACEMENT @@@@ ###
  */
-class ProductWithVariationDecorator extends DataExtension
+class ProductWithVariationDecorator extends Extension
 {
     /**
      * what class do we use for Variations.
@@ -290,7 +299,7 @@ class ProductWithVariationDecorator extends DataExtension
                     'ProductVariations'
                 );
             }
-            if (class_exists(\Sunnysideup\DataobjectSorter\DataObjectOneFieldUpdateController)) {
+            if (class_exists(\Sunnysideup\DataobjectSorter\DataObjectOneFieldUpdateController::class)) {
                 $linkForAllowSale = \Sunnysideup\DataobjectSorter\DataObjectOneFieldUpdateController::popup_link(
                     ProductVariation::class,
                     'AllowPurchase',
@@ -336,11 +345,11 @@ class ProductWithVariationDecorator extends DataExtension
      */
     public function getVariationsTable()
     {
-        if (class_exists(\Symbiote\GridFieldExtensions\GridFieldEditableColumns)) {
+        if (class_exists(\Symbiote\GridFieldExtensions\GridFieldEditableColumns::class)) {
             $oldSummaryFields = Config::inst()->get(ProductVariation::class, 'summary_fields');
             $oldSummaryFields['AllowPurchase'] = $oldSummaryFields['AllowPurchaseNice'];
             unset($oldSummaryFields['AllowPurchaseNice']);
-            Config::inst()->Update(ProductVariation::class, 'summary_fields', $oldSummaryFields);
+            Config::modify()->set(ProductVariation::class, 'summary_fields', $oldSummaryFields);
             $gridFieldConfig = GridFieldConfig::create();
             $gridFieldConfig->addComponent(new GridFieldToolbarHeader());
             $gridFieldConfig->addComponent($sort = new GridFieldSortableHeader());

@@ -3,7 +3,16 @@
 namespace Sunnysideup\EcommerceProductVariation\Tasks;
 
 use SilverStripe\Dev\BuildTask;
-use SilverStripe\ORM\ArrayList;
+
+/**
+  * ### @@@@ START REPLACEMENT @@@@ ###
+  * WHY: automated upgrade
+  * OLD: SilverStripe\ORM\ArrayList
+  * NEW: SilverStripe\Model\List\ArrayList ...  (COMPLEX)
+  * EXP: Removed deprecated class SilverStripe\ORM\ArrayList - renamed to ArrayList. See: https://docs.silverstripe.org/en/6/changelogs/6.0.0/
+  * ### @@@@ STOP REPLACEMENT @@@@ ###
+  */
+use SilverStripe\Model\List\ArrayList;
 use SilverStripe\ORM\DB;
 use Sunnysideup\Ecommerce\Pages\Product;
 use Sunnysideup\EcommerceProductVariation\Model\Buyables\ProductVariation;

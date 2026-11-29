@@ -1,4 +1,5 @@
-SilverStripe\ORM\DatabaseAdmin:
+
+SilverStripe\Dev\Command\DbBuild:
   classname_value_remapping:
     CreateEcommerceVariations: Sunnysideup\EcommerceProductVariation\Control\CreateEcommerceVariations
     ProductWithVariationDecoratorController: Sunnysideup\EcommerceProductVariation\Control\ProductWithVariationDecoratorController
