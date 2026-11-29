@@ -2,9 +2,12 @@
 
 namespace Sunnysideup\EcommerceProductVariation\Tasks;
 
+use Symfony\Component\Console\Input\InputInterface;
+use SilverStripe\PolyExecution\PolyOutput;
+use Sunnysideup\EcommerceProductVariation\Tasks\Silverstripe\Core\Environment;
+use Symfony\Component\Console\Command\Command;
 use SilverStripe\Control\Director;
 use SilverStripe\Dev\BuildTask;
-use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\DB;
 use Sunnysideup\Ecommerce\Pages\Product;
 use Sunnysideup\Ecommerce\Pages\ProductGroup;
@@ -124,10 +127,10 @@ class EcommerceTaskCSVToVariations extends BuildTask
         return $this->description . '. The file to be used is: ' . $this->Config()->get('file_location') . ". The columns need to be separated by '" . $this->csvSeparatorName . "'";
     }
 
-    protected function execute(\Symfony\Component\Console\Input\InputInterface $input, \SilverStripe\PolyExecution\PolyOutput $output): int
+    protected function execute(InputInterface $input, PolyOutput $output): int
     {
-        Silverstripe\Core\Environment::increaseTimeLimitTo(3600);
-        Silverstripe\Core\Environment::increaseMemoryLimitTo('512M');
+        Environment::increaseTimeLimitTo(3600);
+        Environment::increaseMemoryLimitTo('512M');
         if ($request->param('forreal') || (isset($_GET['forreal']) && $_GET['forreal'] === 1)) {
             $this->forreal = true;
         }
@@ -143,7 +146,7 @@ class EcommerceTaskCSVToVariations extends BuildTask
         } else {
             $this->showData();
         }
-        return \Symfony\Component\Console\Command\Command::SUCCESS;
+        return Command::SUCCESS;
     }
 
     /**
@@ -392,11 +395,11 @@ class EcommerceTaskCSVToVariations extends BuildTask
                 //go through each value
                 foreach ($this->Config()->get('attribute_type_field_names') as $fieldName) {
                     if (! isset($row['Data'][$fieldName])) {
-                        $this->alterationMessage("ERROR; ${fieldName} not set at all....", 'deleted');
+                        $this->alterationMessage("ERROR; {$fieldName} not set at all....", 'deleted');
                         continue;
                     }
                     if (! trim($row['Data'][$fieldName])) {
-                        $this->alterationMessage("skipping ${fieldName} as there are no entries...");
+                        $this->alterationMessage("skipping {$fieldName} as there are no entries...");
                         continue;
                     }
                     $startMessage = "........Checking field {$fieldName}";
