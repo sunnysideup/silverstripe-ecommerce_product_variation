@@ -26,12 +26,11 @@
   ],
   "require": {
     "sunnysideup/ecommerce": "dev-main",
-    "silverstripe/recipe-cms": "^6.0"
-  },
-  "suggest": {
-    "sunnysideup/dataobjectsorter": "dev-master",
-    "symbiote/silverstripe-gridfieldextensions": "*",
-    "sunnysideup/cms_edit_link_field": "dev-master"
+    "sunnysideup/dataobjectsorter": "dev-main",
+    "sunnysideup/cms_edit_link_field": "dev-main",
+    "symbiote/silverstripe-gridfieldextensions": "^5.2",
+    "silverstripe/recipe-cms": "^6.0",
+    "silverstripe/framework": "^6.3.10"
   },
   "extra": {
     "expose": [

@@ -2,9 +2,12 @@
 
 namespace Sunnysideup\EcommerceProductVariation\Tasks;
 
+use Symfony\Component\Console\Input\InputInterface;
+use SilverStripe\PolyExecution\PolyOutput;
+use Sunnysideup\EcommerceProductVariation\Tasks\Silverstripe\Core\Environment;
+use Symfony\Component\Console\Command\Command;
 use SilverStripe\Control\Director;
 use SilverStripe\Dev\BuildTask;
-use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\DB;
 use Sunnysideup\Ecommerce\Pages\Product;
 use Sunnysideup\Ecommerce\Pages\ProductGroup;
@@ -27,9 +30,9 @@ class EcommerceTaskCSVToVariations extends BuildTask
 {
     protected $forreal = false;
 
-    protected $title = 'Create variations from a Spreadsheets (comma separated file CSV)';
+    protected string $title = 'Create variations from a Spreadsheets (comma separated file CSV)';
 
-    protected $description = '
+    protected static string $description = '
         Does not delete any record, it only updates and adds.
         The minimum recommend columns are: ProductTitle (or ProductInternalItemID), Size, Colour, Price, InternalItemID.
         You can add ?forreal=1 to the URL to run the task for real.';
@@ -124,10 +127,10 @@ class EcommerceTaskCSVToVariations extends BuildTask
         return $this->description . '. The file to be used is: ' . $this->Config()->get('file_location') . ". The columns need to be separated by '" . $this->csvSeparatorName . "'";
     }
 
-    public function run($request)
+    protected function execute(InputInterface $input, PolyOutput $output): int
     {
-        Silverstripe\Core\Environment::increaseTimeLimitTo(3600);
-        Silverstripe\Core\Environment::increaseMemoryLimitTo('512M');
+        Environment::increaseTimeLimitTo(3600);
+        Environment::increaseMemoryLimitTo('512M');
         if ($request->param('forreal') || (isset($_GET['forreal']) && $_GET['forreal'] === 1)) {
             $this->forreal = true;
         }
@@ -143,6 +146,7 @@ class EcommerceTaskCSVToVariations extends BuildTask
         } else {
             $this->showData();
         }
+        return Command::SUCCESS;
     }
 
     /**
@@ -210,9 +214,9 @@ class EcommerceTaskCSVToVariations extends BuildTask
         $rowCount = 1;
         $rows = [];
         $fileLocation = $this->config()->get('file_location');
-        $this->alterationMessage("${fileLocation} is the file we are reading", 'created');
+        $this->alterationMessage("{$fileLocation} is the file we are reading", 'created');
         if (($handle = fopen($fileLocation, 'r')) !== false) {
-            while (($data = fgetcsv($handle, 100000, $this->csvSeparator)) !== false) {
+            while (($data = fgetcsv($handle, 100000, $this->csvSeparator, escape: '\\')) !== false) {
                 $rows[] = $data;
                 $rowCount++;
             }
@@ -256,19 +260,11 @@ class EcommerceTaskCSVToVariations extends BuildTask
                     'Title' => $row['ProductTitle'],
                     'InternalItemID' => $row['ProductInternalItemID'],
                 ];
-                $product = DataObject::get_one(
-                    Product::class,
-                    $filterArray,
-                    $cacheDataObjectGetOne = false
-                );
+                $product = Product::get()->setUseCache($cacheDataObjectGetOne = false)->filter($filterArray)->first();
                 if ($product && $product->ParentID) {
                     $this->defaultProductParentID = $product->ParentID;
                 } elseif (! $this->defaultProductParentID) {
-                    $this->defaultProductParentID = DataObject::get_one(
-                        ProductGroup::class,
-                        null,
-                        $cacheDataObjectGetOne = false
-                    )->ID;
+                    $this->defaultProductParentID = ProductGroup::get()->setUseCache($cacheDataObjectGetOne = false)->first()->ID;
                 }
                 if (! $product) {
                     $product = Product::create($filterArray);
@@ -376,14 +372,10 @@ class EcommerceTaskCSVToVariations extends BuildTask
             //create attribute types for one product
             $this->alterationMessage('....Creating attribute types');
             foreach ($this->Config()->get('attribute_type_field_names') as $fieldKey => $fieldName) {
-                $startMessage = "........Checking field ${fieldName}";
+                $startMessage = "........Checking field {$fieldName}";
                 $attributeTypeName = trim($data[Product::class]->Title) . '_' . $fieldName;
                 $filterArray = ['Name' => $attributeTypeName];
-                $type = DataObject::get_one(
-                    ProductAttributeType::class,
-                    $filterArray,
-                    $cacheDataObjectGetOne = false
-                );
+                $type = ProductAttributeType::get()->setUseCache($cacheDataObjectGetOne = false)->filter($filterArray)->first();
                 if (! $type) {
                     $this->alterationMessage($startMessage . ' ... creating new attribute type: ' . $attributeTypeName, 'created');
                     $type = ProductAttributeType::create($filterArray);
@@ -403,21 +395,18 @@ class EcommerceTaskCSVToVariations extends BuildTask
                 //go through each value
                 foreach ($this->Config()->get('attribute_type_field_names') as $fieldName) {
                     if (! isset($row['Data'][$fieldName])) {
-                        $this->alterationMessage("ERROR; ${fieldName} not set at all....", 'deleted');
-                        continue;
-                    } elseif (! trim($row['Data'][$fieldName])) {
-                        $this->alterationMessage("skipping ${fieldName} as there are no entries...");
+                        $this->alterationMessage("ERROR; {$fieldName} not set at all....", 'deleted');
                         continue;
                     }
-                    $startMessage = "........Checking field ${fieldName}";
+                    if (! trim($row['Data'][$fieldName])) {
+                        $this->alterationMessage("skipping {$fieldName} as there are no entries...");
+                        continue;
+                    }
+                    $startMessage = "........Checking field {$fieldName}";
                     //create attribute value
                     $attributeValueName = $row['Data'][$fieldName];
                     $filterArray = ['Code' => $attributeValueName, 'TypeID' => $types[$fieldName]->ID];
-                    $value = DataObject::get_one(
-                        ProductAttributeValue::class,
-                        $filterArray,
-                        $cacheDataObjectGetOne = false
-                    );
+                    $value = ProductAttributeValue::get()->setUseCache($cacheDataObjectGetOne = false)->filter($filterArray)->first();
                     if (! $value) {
                         $this->alterationMessage($startMessage . '............creating new attribute value:  <strong>' . $attributeValueName . '</strong> for ' . $types[$fieldName]->Name, 'created');
                         $value = ProductAttributeValue::create($filterArray);
@@ -431,13 +420,9 @@ class EcommerceTaskCSVToVariations extends BuildTask
                     $values[$fieldName] = $value;
 
                     //add at arrays for creation...
-                    if (! isset($arrayForCreation[$types[$fieldName]->ID])) {
-                        $arrayForCreation[$types[$fieldName]->ID] = [];
-                    }
+                    $arrayForCreation[$types[$fieldName]->ID] ??= [];
                     $arrayForCreation[$types[$fieldName]->ID][] = $value->ID;
-                    if (! isset($variationFilters[$key])) {
-                        $variationFilters[$key] = [];
-                    }
+                    $variationFilters[$key] ??= [];
                     $variationFilters[$key][$types[$fieldName]->ID] = $value->ID;
                 }
             }
@@ -560,14 +545,14 @@ class EcommerceTaskCSVToVariations extends BuildTask
         if (isset($variationData[$arrayField])) {
             if ($value = $variationData[$arrayField]) {
                 if ($variation->{$objectField} !== $value) {
-                    $this->alterationMessage("........${objectField} = " . $value, 'changed');
+                    $this->alterationMessage("........{$objectField} = " . $value, 'changed');
                 }
                 $variation->{$objectField} = $value;
             } else {
-                $this->alterationMessage("........NO ${arrayField} value", 'deleted');
+                $this->alterationMessage("........NO {$arrayField} value", 'deleted');
             }
         } else {
-            $this->alterationMessage("........NO ${arrayField} field", 'deleted');
+            $this->alterationMessage("........NO {$arrayField} field", 'deleted');
         }
     }
 

@@ -145,7 +145,7 @@ class ProductAttributeType extends DataObject implements EditableEcommerceObject
         return _t('ProductAttributeType.ATTRIBUTETYPE', 'Variation Attribute Type');
     }
 
-    public function i18n_plural_name()
+    public function plural_name()
     {
         return _t('ProductAttributeType.ATTRIBUTETYPES', 'Variation Attribute Types');
     }
@@ -167,11 +167,7 @@ class ProductAttributeType extends DataObject implements EditableEcommerceObject
     public static function find_or_make($name, $create = true)
     {
         $name = strtolower($name);
-        $type = DataObject::get_one(
-            ProductAttributeType::class,
-            'LOWER("Name") = \'' . $name . '\'',
-            $cacheDataObjectGetOne = false
-        );
+        $type = ProductAttributeType::get()->setUseCache($cacheDataObjectGetOne = false)->filter('LOWER("Name") = \'' . $name . "'")->first();
         if ($type) {
             return $type;
         }
@@ -192,11 +188,13 @@ class ProductAttributeType extends DataObject implements EditableEcommerceObject
         $fields = parent::getCMSFields();
         $nameField = $fields->dataFieldByName('Name');
         $nameField->SetRightTitle(_t('ProductAttributeType.NAME_RIGHT_TITLE', 'Mainly used for easy recognition in the CMS'));
+
         $valueField = $fields->dataFieldByName('Label');
         $valueField->SetRightTitle(_t('ProductAttributeType.VALUE_RIGHT_TITLE', 'Mainly used for site users'));
+
         $variationField = $fields->dataFieldByName('Values');
         if ($variationField) {
-            $variationField->setConfig(new GridFieldConfigForOrderItems());
+            $variationField->setConfig(GridFieldConfigForOrderItems::create());
         }
         $fields->addFieldToTab(
             'Root.Main',
@@ -217,7 +215,7 @@ class ProductAttributeType extends DataObject implements EditableEcommerceObject
                     ProductAttributeType::get()->exclude(['ID' => $this->ID])->map()->toArray()
             )
         );
-        $fields->AddFieldToTab('Root.Advanced', new ReadonlyField('MergeIntoNote', 'Merge Results Notes'));
+        $fields->AddFieldToTab('Root.Advanced', ReadonlyField::create('MergeIntoNote', 'Merge Results Notes'));
         return $fields;
     }
 
@@ -263,11 +261,11 @@ class ProductAttributeType extends DataObject implements EditableEcommerceObject
      */
     public function convertArrayToValues(array $values)
     {
-        $set = new ArrayList();
+        $set = ArrayList::create();
         foreach ($values as $value) {
             $val = $this->Values()->find('Value', $value);
             if (! $val) {  //TODO: ignore case, if possible
-                $val = new ProductAttributeValue();
+                $val = ProductAttributeValue::create();
                 $val->Value = $value;
                 $val->write();
             }
@@ -293,7 +291,7 @@ class ProductAttributeType extends DataObject implements EditableEcommerceObject
                 $field->setEmptyString($emptystring);
             }
         } else {
-            $field = new HiddenField('ProductAttributes[' . $this->ID . ']', 0);
+            $field = HiddenField::create('ProductAttributes[' . $this->ID . ']', 0);
         }
         $this->extend('updateDropDownField', $field);
         return $field;
@@ -349,7 +347,7 @@ class ProductAttributeType extends DataObject implements EditableEcommerceObject
      * Adds a name if there is no name.
      * Adds a label is there is no label.
      */
-    public function onBeforeWrite()
+    protected function onBeforeWrite()
     {
         parent::onBeforeWrite();
         $i = 0;
@@ -381,7 +379,7 @@ class ProductAttributeType extends DataObject implements EditableEcommerceObject
          * EXP: Check if the class name can still be used as such
          * ### @@@@ STOP REPLACEMENT @@@@ ###
          */
-        while (! $this->Name || DataObject::get_one($className, 'Name = \'' . $this->Name . '\' AND ID != \'' . $this->ID . '\'', $cacheDataObjectGetOne = false)) {
+        while (! $this->Name || $className::get()->setUseCache($cacheDataObjectGetOne = false)->filter("Name = '" . $this->Name . "' AND ID != '" . $this->ID . "'")->first()) {
             $this->Name = $this->i18n_singular_name();
             if ($i) {
                 $this->Name .= '_' . $i;
@@ -393,7 +391,7 @@ class ProductAttributeType extends DataObject implements EditableEcommerceObject
         }
     }
 
-    public function onAfterWrite()
+    protected function onAfterWrite()
     {
         parent::onAfterWrite();
         if ($this->MergeIntoID) {
@@ -459,7 +457,7 @@ class ProductAttributeType extends DataObject implements EditableEcommerceObject
      * Delete all the values
      * that are related to this type.
      */
-    public function onBeforeDelete()
+    protected function onBeforeDelete()
     {
         parent::onBeforeDelete();
         $values = $this->Values();

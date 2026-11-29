@@ -2,6 +2,8 @@
 
 namespace Sunnysideup\EcommerceProductVariation\Model\Buyables;
 
+use Sunnysideup\DataobjectSorter\DataObjectOneFieldUpdateController;
+use Symbiote\GridFieldExtensions\GridFieldEditableColumns;
 use SilverStripe\Core\Config\Config;
 use SilverStripe\Core\Convert;
 use SilverStripe\Forms\FieldList;
@@ -127,7 +129,7 @@ class ProductWithVariationDecorator extends Extension
          * EXP: This has been replaced to avoid confusions with replacements of className / class
          * ### @@@@ STOP REPLACEMENT @@@@ ###
          */
-        if (method_exists($this->owner, 'MyClassnameOfVariationsSetInProduct')) {
+        if (method_exists($this->getOwner(), 'MyClassnameOfVariationsSetInProduct')) {
 
             /**
              * ### @@@@ START REPLACEMENT @@@@ ###
@@ -137,7 +139,7 @@ class ProductWithVariationDecorator extends Extension
              * EXP: This has been replaced to avoid confusions with replacements of className / class
              * ### @@@@ STOP REPLACEMENT @@@@ ###
              */
-            return $this->owner->MyClassnameOfVariationsSetInProduct();
+            return $this->getOwner()->MyClassnameOfVariationsSetInProduct();
 
         /**
           * ### @@@@ START REPLACEMENT @@@@ ###
@@ -147,7 +149,7 @@ class ProductWithVariationDecorator extends Extension
           * EXP: This has been replaced to avoid confusions with replacements of className / class
           * ### @@@@ STOP REPLACEMENT @@@@ ###
           */
-        } elseif (! empty($this->owner->MyClassnameOfVariations)) {
+        } elseif (! empty($this->getOwner()->MyClassnameOfVariations)) {
 
             /**
              * ### @@@@ START REPLACEMENT @@@@ ###
@@ -157,7 +159,7 @@ class ProductWithVariationDecorator extends Extension
              * EXP: This has been replaced to avoid confusions with replacements of className / class
              * ### @@@@ STOP REPLACEMENT @@@@ ###
              */
-            return $this->owner->MyClassnameOfVariations;
+            return $this->getOwner()->MyClassnameOfVariations;
         }
 
         /**
@@ -180,9 +182,10 @@ class ProductWithVariationDecorator extends Extension
      */
     public function canDelete($member = null, $context = [])
     {
-        if ($this->owner->Variations()->count()) {
+        if ($this->getOwner()->Variations()->count()) {
             return false;
         }
+        return null;
     }
 
     /**
@@ -196,7 +199,7 @@ class ProductWithVariationDecorator extends Extension
     {
         if ($mustBeForSale) {
             $count = 0;
-            $variations = $this->owner->Variations();
+            $variations = $this->getOwner()->Variations();
             foreach ($variations as $variation) {
                 if ($variation->canPurchase()) {
                     ++$count;
@@ -205,7 +208,7 @@ class ProductWithVariationDecorator extends Extension
 
             return $count;
         }
-        return $this->owner->Variations()->count();
+        return $this->getOwner()->Variations()->count();
     }
 
     /**
@@ -217,7 +220,7 @@ class ProductWithVariationDecorator extends Extension
      */
     public function HasVariations($mustBeForSale = false)
     {
-        return $this->owner->NumberOfVariations($mustBeForSale) ? true : false;
+        return (bool) $this->getOwner()->NumberOfVariations($mustBeForSale);
     }
 
     /**
@@ -230,7 +233,7 @@ class ProductWithVariationDecorator extends Extension
      **/
     public function Product()
     {
-        return $this->owner;
+        return $this->getOwner();
     }
 
     /**
@@ -254,84 +257,65 @@ class ProductWithVariationDecorator extends Extension
         $priceField = $fields->dataFieldByName('Price');
         $fields->addFieldToTab(
             'Root',
-            $tab = new Tab(
-                $tabName,
-                new GridField(
-                    'VariationAttributes',
-                    singleton(ProductAttributeType::class)->plural_name(),
-                    $this->owner->VariationAttributes(),
-                    $variationAttributesConfig = GridFieldConfig_RecordEditor::create()
-                ),
-                $this->owner->getVariationsTable(),
-                new CreateEcommerceVariationsField('VariationMaker', '', $this->owner->ID)
-            )
+            $tab = Tab::create($tabName, GridField::create('VariationAttributes', singleton(ProductAttributeType::class)->plural_name(), $this->getOwner()->VariationAttributes(), $variationAttributesConfig = GridFieldConfig_RecordEditor::create()), $this->getOwner()->getVariationsTable(), CreateEcommerceVariationsField::create('VariationMaker', '', $this->getOwner()->ID))
         );
         $variationAttributesConfig->removeComponentsByType(GridFieldAddNewButton::class);
-        $variations = $this->owner->Variations();
+        $variations = $this->getOwner()->Variations();
         if ($variations && $variations->Count()) {
             $productVariationName = singleton(ProductVariation::class)->plural_name();
             $fields->addFieldToTab(
                 'Root.Details',
-                new LabelField(
-                    'variationspriceinstructions',
-                    sprintf(
-                        _t('ProductVariation.PRICE_EXPLANATION', 'Price - Because you have one or more variations, you can vary the price in the <strong>%s</strong> tab. You set the default price here.'),
-                        $productVariationName
-                    )
-                )
+                LabelField::create('variationspriceinstructions', sprintf(
+                    _t('ProductVariation.PRICE_EXPLANATION', 'Price - Because you have one or more variations, you can vary the price in the <strong>%s</strong> tab. You set the default price here.'),
+                    $productVariationName
+                ))
             );
-            $link = EcommerceProductVariationTaskDeleteVariations::create_link($this->owner);
+            $link = EcommerceProductVariationTaskDeleteVariations::create_link($this->getOwner());
             if ($link) {
                 $tab->insertAfter(
-                    new LiteralField(
-                        'DeleteVariations',
-                        "<p class=\"bad message\"><a href=\"${link}\"  class=\"action ss-ui-button\" id=\"DeleteEcommerceVariationsInner\" data-confirm=\"" .
-                                Convert::raw2att(
-                                    _t(
-                                        'Product.ARE_YOU_SURE_YOU_WANT_TO_DELETE_ALL_VARIATIONS',
-                                        'are you sure you want to delete all variations from this product? '
-                                    )
-                                ) .
-                            '">'
-                            . _t('Product.DELETE_ALL_VARIATIONS_FROM', 'Delete all variations from <i>') . $this->owner->Title . '</i>' .
-                        '</a></p>'
-                    ),
+                    LiteralField::create('DeleteVariations', "<p class=\"bad message\"><a href=\"{$link}\"  class=\"action ss-ui-button\" id=\"DeleteEcommerceVariationsInner\" data-confirm=\"" .
+                            Convert::raw2att(
+                                _t(
+                                    'Product.ARE_YOU_SURE_YOU_WANT_TO_DELETE_ALL_VARIATIONS',
+                                    'are you sure you want to delete all variations from this product? '
+                                )
+                            ) .
+                        '">'
+                        . _t('Product.DELETE_ALL_VARIATIONS_FROM', 'Delete all variations from <i>') . $this->getOwner()->Title . '</i>' .
+                    '</a></p>'),
                     'ProductVariations'
                 );
             }
-            if (class_exists(\Sunnysideup\DataobjectSorter\DataObjectOneFieldUpdateController::class)) {
-                $linkForAllowSale = \Sunnysideup\DataobjectSorter\DataObjectOneFieldUpdateController::popup_link(
+            if (class_exists(DataObjectOneFieldUpdateController::class)) {
+                $linkForAllowSale = DataObjectOneFieldUpdateController::popup_link(
                     ProductVariation::class,
                     'AllowPurchase',
-                    "ProductID = {$this->owner->ID}",
+                    "ProductID = {$this->getOwner()->ID}",
                     '',
                     _t('ProductVariation.QUICK_UPDATE_VARIATION_ALLOW_PURCHASE', 'for sale')
                 );
-                $linkForPrice = \Sunnysideup\DataobjectSorter\DataObjectOneFieldUpdateController::popup_link(
+                $linkForPrice = DataObjectOneFieldUpdateController::popup_link(
                     ProductVariation::class,
                     'Price',
-                    "ProductID = {$this->owner->ID}",
+                    "ProductID = {$this->getOwner()->ID}",
                     '',
                     _t('ProductVariation.QUICK_UPDATE_VARIATION_PRICES', 'prices')
                 );
-                $linkForProductCodes = \Sunnysideup\DataobjectSorter\DataObjectOneFieldUpdateController::popup_link(
+                $linkForProductCodes = DataObjectOneFieldUpdateController::popup_link(
                     ProductVariation::class,
                     'InternalItemID',
-                    "ProductID = {$this->owner->ID}",
+                    "ProductID = {$this->getOwner()->ID}",
                     '',
                     _t('ProductVariation.QUICK_UPDATE_VARIATION_PRODUCT_CODES', 'product codes')
                 );
                 $tab->insertAfter(
-                    new LiteralField(
-                        'QuickActions',
-                        '<p class="message good">'
-                            . _t('ProductVariation.QUICK_UPDATE', 'Quick update')
-                            . ': '
-                            . "<span class=\"action ss-ui-button\">${linkForAllowSale}</span> "
-                            . "<span class=\"action ss-ui-button\">${linkForPrice}</span>"
-                            . "<span class=\"action ss-ui-button\">${linkForProductCodes}</span>"
-                            . '</p>'
-                    ),
+                    LiteralField::create('QuickActions', '<p class="message good">'
+                        . _t('ProductVariation.QUICK_UPDATE', 'Quick update')
+                        . ': '
+                        . "<span class=\"action ss-ui-button\">{$linkForAllowSale}</span> "
+                        . "<span class=\"action ss-ui-button\">{$linkForPrice}</span>"
+                        . "<span class=\"action ss-ui-button\">{$linkForProductCodes}</span>"
+                        . '</p>'),
                     'ProductVariations'
                 );
             }
@@ -345,26 +329,26 @@ class ProductWithVariationDecorator extends Extension
      */
     public function getVariationsTable()
     {
-        if (class_exists(\Symbiote\GridFieldExtensions\GridFieldEditableColumns::class)) {
+        if (class_exists(GridFieldEditableColumns::class)) {
             $oldSummaryFields = Config::inst()->get(ProductVariation::class, 'summary_fields');
             $oldSummaryFields['AllowPurchase'] = $oldSummaryFields['AllowPurchaseNice'];
             unset($oldSummaryFields['AllowPurchaseNice']);
             Config::modify()->set(ProductVariation::class, 'summary_fields', $oldSummaryFields);
             $gridFieldConfig = GridFieldConfig::create();
-            $gridFieldConfig->addComponent(new GridFieldToolbarHeader());
-            $gridFieldConfig->addComponent($sort = new GridFieldSortableHeader());
-            $gridFieldConfig->addComponent($filter = new GridFieldFilterHeader());
-            $gridFieldConfig->addComponent(new GridFieldEditButton());
-            $gridFieldConfig->addComponent($pagination = new GridFieldPaginator(100));
-            $gridFieldConfig->addComponent(new GridFieldDetailForm());
+            $gridFieldConfig->addComponent(GridFieldToolbarHeader::create());
+            $gridFieldConfig->addComponent($sort = GridFieldSortableHeader::create());
+            $gridFieldConfig->addComponent($filter = GridFieldFilterHeader::create());
+            $gridFieldConfig->addComponent(GridFieldEditButton::create());
+            $gridFieldConfig->addComponent($pagination = GridFieldPaginator::create(100));
+            $gridFieldConfig->addComponent(GridFieldDetailForm::create());
             //add the editable columns.
-            $gridFieldConfig->addComponent(new \Symbiote\GridFieldExtensions\GridFieldEditableColumns());
+            $gridFieldConfig->addComponent(new GridFieldEditableColumns());
         } else {
             $gridFieldConfig = GridFieldConfig_RecordEditor::create();
             $gridFieldConfig->removeComponentsByType(GridFieldAddNewButton::class);
         }
-        $source = $this->owner->Variations();
-        $types = $this->owner->VariationAttributes();
+        $source = $this->getOwner()->Variations();
+        $types = $this->getOwner()->VariationAttributes();
         if ($types && $types->count()) {
             $title = _t('ProductVariation.PLURALNAME', 'Product Variations') .
                     ' ' . _t('ProductVariation.by', 'by') . ': ' .
@@ -372,7 +356,7 @@ class ProductWithVariationDecorator extends Extension
         } else {
             $title = _t('ProductVariation.PLURALNAME', 'Product Variations');
         }
-        return new GridField('ProductVariations', $title, $source, $gridFieldConfig);
+        return GridField::create('ProductVariations', $title, $source, $gridFieldConfig);
     }
 
     /**
@@ -383,7 +367,7 @@ class ProductWithVariationDecorator extends Extension
      */
     public function VariationIsInCart()
     {
-        $variations = $this->owner->Variations();
+        $variations = $this->getOwner()->Variations();
         if ($variations) {
             foreach ($variations as $variation) {
                 if ($variation->OrderItem() && $variation->OrderItem()->Quantity > 0) {
@@ -403,7 +387,7 @@ class ProductWithVariationDecorator extends Extension
      */
     public function VariationOrProductIsInCart()
     {
-        return $this->owner->IsInCart() || $this->VariationIsInCart();
+        return $this->getOwner()->IsInCart() || $this->VariationIsInCart();
     }
 
     /**
@@ -415,7 +399,7 @@ class ProductWithVariationDecorator extends Extension
     public function LowestVariationPrice()
     {
         $currentPrice = 99999999;
-        $variations = $this->owner->Variations();
+        $variations = $this->getOwner()->Variations();
         if ($variations && $variations->count()) {
             foreach ($variations as $variation) {
                 if ($variation->canPurchase()) {
@@ -457,7 +441,7 @@ class ProductWithVariationDecorator extends Extension
     {
         //todo: change JS so that we dont have to add this default array element (-1 => -1)
         $varArray = [-1 => -1];
-        if ($variations = $this->owner->Variations()) {
+        if ($variations = $this->getOwner()->Variations()) {
             foreach ($variations as $variation) {
                 if ($showCanNotPurchaseAsWell || $variation->canPurchase()) {
                     $varArray[$variation->ID] = $variation->AttributeValues()->map('ID', 'ID')->toArray();
@@ -500,7 +484,7 @@ class ProductWithVariationDecorator extends Extension
         $count = 0;
         $valueCombos = [];
         foreach ($values as $typeID => $typeValues) {
-            $typeObject = $this->owner->addAttributeType($typeID);
+            $typeObject = $this->getOwner()->addAttributeType($typeID);
             //we use the copy variations to merge all of them together...
             $copyVariations = $valueCombos;
             $valueCombos = [];
@@ -534,10 +518,10 @@ class ProductWithVariationDecorator extends Extension
             sort($valueArray);
             $str = implode(',', $valueArray);
             $add = true;
-            $productVariationIDs = DB::query("SELECT \"ID\" FROM \"ProductVariation\" WHERE \"ProductID\" = '{$this->owner->ID}'")->column();
+            $productVariationIDs = DB::query("SELECT \"ID\" FROM \"ProductVariation\" WHERE \"ProductID\" = '{$this->getOwner()->ID}'")->column();
             if (count($productVariationIDs) > 0) {
                 $productVariationIDs = implode(',', $productVariationIDs);
-                $variationValues = DB::query("SELECT GROUP_CONCAT(\"ProductAttributeValueID\" ORDER BY \"ProductAttributeValueID\" SEPARATOR ',') FROM \"ProductVariation_AttributeValues\" WHERE \"ProductVariationID\" IN (${productVariationIDs}) GROUP BY \"ProductVariationID\"")->column();
+                $variationValues = DB::query("SELECT GROUP_CONCAT(\"ProductAttributeValueID\" ORDER BY \"ProductAttributeValueID\" SEPARATOR ',') FROM \"ProductVariation_AttributeValues\" WHERE \"ProductVariationID\" IN ({$productVariationIDs}) GROUP BY \"ProductVariationID\"")->column();
                 if (in_array($str, $variationValues, true)) {
                     $add = false;
                 }
@@ -553,7 +537,7 @@ class ProductWithVariationDecorator extends Extension
                  * EXP: Check if the class name can still be used as such
                  * ### @@@@ STOP REPLACEMENT @@@@ ###
                  */
-                $className = $this->owner->getClassNameOfVariations();
+                $className = $this->getOwner()->getClassNameOfVariations();
 
                 /**
                  * ### @@@@ START REPLACEMENT @@@@ ###
@@ -565,8 +549,8 @@ class ProductWithVariationDecorator extends Extension
                  */
                 $newVariation = $className::create(
                     [
-                        'ProductID' => $this->owner->ID,
-                        'Price' => $this->owner->Price,
+                        'ProductID' => $this->getOwner()->ID,
+                        'Price' => $this->getOwner()->Price,
                     ]
                 );
                 $newVariation->setSaveParentProduct(false);
@@ -599,7 +583,7 @@ class ProductWithVariationDecorator extends Extension
         } else {
             $variations = ProductVariation::get()
                 ->filter(
-                    ['ProductID' => $this->owner->ID]
+                    ['ProductID' => $this->getOwner()->ID]
                 );
         }
         foreach ($attributes as $typeid => $valueid) {
@@ -608,13 +592,13 @@ class ProductWithVariationDecorator extends Extension
 
                 return;
             }
-            $alias = "Alias${typeid}";
+            $alias = "Alias{$typeid}";
             $variations = $variations->where(
-                "\"${alias}\".\"ProductAttributeValueID\" = ${valueid}"
+                "\"{$alias}\".\"ProductAttributeValueID\" = {$valueid}"
             )
                 ->innerJoin(
                     'ProductVariation_AttributeValues',
-                    "\"ProductVariation\".\"ID\" = \"${alias}\".\"ProductVariationID\"",
+                    "\"ProductVariation\".\"ID\" = \"{$alias}\".\"ProductVariationID\"",
                     $alias
                 );
         }
@@ -626,17 +610,17 @@ class ProductWithVariationDecorator extends Extension
         }
     }
 
-    public function addAttributeValue($attributeValue)
+    public function addAttributeValue($attributeValue): never
     {
         die('not completed');
-        $existingVariations = $this->owner->Variations();
+        $existingVariations = $this->getOwner()->Variations();
         $existingVariations->add($attributeTypeObject);
     }
 
-    public function removeAttributeValue($attributeValue)
+    public function removeAttributeValue($attributeValue): never
     {
         die('not completed');
-        $existingVariations = $this->owner->Variations();
+        $existingVariations = $this->getOwner()->Variations();
         $existingVariations->remove($attributeTypeObject);
     }
 
@@ -656,12 +640,13 @@ class ProductWithVariationDecorator extends Extension
             $attributeTypeObject = ProductAttributeType::find_or_make($attributeTypeObject);
         }
         if ($attributeTypeObject && $attributeTypeObject instanceof ProductAttributeType) {
-            $existingTypes = $this->owner->VariationAttributes();
+            $existingTypes = $this->getOwner()->VariationAttributes();
             $existingTypes->add($attributeTypeObject);
 
             return $attributeTypeObject;
         }
         user_error($attributeTypeObject . ' is broken');
+        return null;
     }
 
     /**
@@ -671,7 +656,7 @@ class ProductWithVariationDecorator extends Extension
      */
     public function canRemoveAttributeType($attributeTypeObject)
     {
-        $variations = $this->owner->getComponents(
+        $variations = $this->getOwner()->getComponents(
             'Variations',
             "\"TypeID\" = '{$attributeTypeObject->ID}'"
         );
@@ -686,7 +671,7 @@ class ProductWithVariationDecorator extends Extension
      */
     public function removeAttributeType($attributeTypeObject)
     {
-        $existingTypes = $this->owner->VariationAttributes();
+        $existingTypes = $this->getOwner()->VariationAttributes();
         $existingTypes->remove($attributeTypeObject);
     }
 
@@ -697,12 +682,12 @@ class ProductWithVariationDecorator extends Extension
      */
     public function getArrayOfLinkedProductAttributeTypeIDs()
     {
-        return $this->owner->VariationAttributes()->map('ID', 'ID')->toArray();
+        return $this->getOwner()->VariationAttributes()->map('ID', 'ID')->toArray();
         //old way...
         $sql = '
             Select "ProductAttributeTypeID"
             FROM "Product_VariationAttributes"
-            WHERE "ProductID" = ' . $this->owner->ID;
+            WHERE "ProductID" = ' . $this->getOwner()->ID;
         $data = DB::query($sql);
         return $data->keyedColumn();
     }
@@ -719,7 +704,7 @@ class ProductWithVariationDecorator extends Extension
             FROM "ProductVariation"
                 INNER JOIN "ProductVariation_AttributeValues"
                     ON "ProductVariation_AttributeValues"."ProductVariationID" = "ProductVariation"."ID"
-            WHERE "ProductVariation"."ProductID" = ' . $this->owner->ID;
+            WHERE "ProductVariation"."ProductID" = ' . $this->getOwner()->ID;
         $data = DB::query($sql);
         return $data->keyedColumn();
     }
@@ -730,26 +715,23 @@ class ProductWithVariationDecorator extends Extension
     public function onBeforeWrite()
     {
         return;
-        if ($this->owner->HasVariations()) {
-            $price = $this->owner->getCalculatedPrice();
+        if ($this->getOwner()->HasVariations()) {
+            $price = $this->getOwner()->getCalculatedPrice();
             if ($price === 0) {
-                $this->owner->Price = $this->owner->LowestVariationPrice();
+                $this->getOwner()->Price = $this->getOwner()->LowestVariationPrice();
             }
         }
     }
 
     public function onAfterWrite()
     {
-        //check for the attributes used so that they can be added to VariationAttributes
-        parent::onAfterWrite();
         $this->cleaningUpVariationData();
     }
 
     public function onBeforeDelete()
     {
-        parent::onBeforeDelete();
-        if (Versioned::get_by_stage(Product::class, 'Stage', 'Product.ID =' . $this->owner->ID)->count() === 0) {
-            $variations = $this->owner->Variations();
+        if (Versioned::get_by_stage(Product::class, 'Stage', 'Product.ID =' . $this->getOwner()->ID)->count() === 0) {
+            $variations = $this->getOwner()->Variations();
             foreach ($variations as $variation) {
                 if ($variation->canDelete()) {
                     $variation->delete();
@@ -760,7 +742,6 @@ class ProductWithVariationDecorator extends Extension
 
     public function onAfterDelete()
     {
-        parent::onAfterDelete();
         $this->cleaningUpVariationData();
     }
 
@@ -774,7 +755,7 @@ class ProductWithVariationDecorator extends Extension
     public function cleaningUpVariationData($verbose = false)
     {
         $changes = false;
-        $productID = $this->owner->ID;
+        $productID = $this->getOwner()->ID;
         $sql = '
             SELECT "ProductAttributeValue"."TypeID"
             FROM "ProductVariation"
@@ -797,18 +778,18 @@ class ProductWithVariationDecorator extends Extension
                 FROM "Product_VariationAttributes"
                 WHERE
                     "ProductAttributeTypeID" NOT IN (' . implode(',', $arrayOfTypesToKeepForProduct) . ")
-                    AND \"ProductID\" = '${productID}'
+                    AND \"ProductID\" = '{$productID}'
             ");
             if ($deleteCounter->value()) {
                 $changes = true;
                 if ($verbose) {
-                    DB::alteration_message('DELETING Attribute Type From ' . $this->owner->Title, 'deleted');
+                    DB::alteration_message('DELETING Attribute Type From ' . $this->getOwner()->Title, 'deleted');
                 }
                 DB::query('
                     DELETE FROM "Product_VariationAttributes"
                     WHERE
                         "ProductAttributeTypeID" NOT IN (' . implode(',', $arrayOfTypesToKeepForProduct) . ")
-                        AND \"ProductID\" = '${productID}'
+                        AND \"ProductID\" = '{$productID}'
                 ");
             }
             foreach ($arrayOfTypesToKeepForProduct as $productAttributeTypeID) {
@@ -816,13 +797,13 @@ class ProductWithVariationDecorator extends Extension
                     SELECT COUNT(ID)
                     FROM \"Product_VariationAttributes\"
                     WHERE
-                        \"ProductAttributeTypeID\" = '${productAttributeTypeID}'
-                        AND \"ProductID\" = ${productID}
+                        \"ProductAttributeTypeID\" = '{$productAttributeTypeID}'
+                        AND \"ProductID\" = {$productID}
                 ");
                 if (! $addCounter->value()) {
                     $changes = true;
                     if ($verbose) {
-                        DB::alteration_message('ADDING Attribute Type From ' . $this->owner->Title, 'created');
+                        DB::alteration_message('ADDING Attribute Type From ' . $this->getOwner()->Title, 'created');
                     }
                     DB::query("
                         INSERT INTO \"Product_VariationAttributes\" (
@@ -830,7 +811,7 @@ class ProductWithVariationDecorator extends Extension
                             \"ProductAttributeTypeID\"
                         )
                         VALUES (
-                            '${productID}', '${productAttributeTypeID}'
+                            '{$productID}', '{$productAttributeTypeID}'
                         )
                     ");
                 }
@@ -839,16 +820,16 @@ class ProductWithVariationDecorator extends Extension
             $deleteAllCounter = DB::query("
                 SELECT COUNT(ID)
                 FROM \"Product_VariationAttributes\"
-                WHERE \"ProductID\" = '${productID}'
+                WHERE \"ProductID\" = '{$productID}'
             ");
             if ($deleteAllCounter->value()) {
                 $changes = true;
                 if ($verbose) {
-                    DB::alteration_message('DELETING ALL Attribute Types From ' . $this->owner->Title, 'deleted');
+                    DB::alteration_message('DELETING ALL Attribute Types From ' . $this->getOwner()->Title, 'deleted');
                 }
                 DB::query("
                     DELETE FROM \"Product_VariationAttributes\"
-                    WHERE \"ProductID\" = '${productID}'
+                    WHERE \"ProductID\" = '{$productID}'
                 ");
             }
         }

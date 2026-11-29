@@ -2,6 +2,7 @@
 
 namespace Sunnysideup\EcommerceProductVariation\Form;
 
+use Sunnysideup\DataobjectSorter\DataObjectSorterController;
 use SilverStripe\Core\Convert;
 use SilverStripe\Forms\CheckboxField;
 use SilverStripe\Forms\LiteralField;
@@ -13,7 +14,7 @@ use Sunnysideup\EcommerceProductVariation\Model\TypesAndValues\ProductAttributeV
 
 class CreateEcommerceVariationsField extends LiteralField
 {
-    public function __construct($name, $additionalContent = '', $productID)
+    public function __construct($name, $additionalContent = '', $productID = null)
     {
         Requirements::themedCSS('sunnysideup/ecommerce_product_variation: CreateEcommerceVariationsField', 'ecommerce_product_variation');
 
@@ -46,18 +47,18 @@ class CreateEcommerceVariationsField extends LiteralField
 
     public function CheckboxField($name, $title)
     {
-        return new CheckboxField($name, $title);
+        return CheckboxField::create($name, $title);
     }
 
     public function TextField($name, $title)
     {
-        return new TextField($name, $title);
+        return TextField::create($name, $title);
     }
 
     public function AttributeSorterLink()
     {
         $singleton = singleton(ProductAttributeType::class);
-        if (class_exists(\Sunnysideup\DataobjectSorter\DataObjectSorterController::class) && $singleton->hasExtension('DataObjectSorterDOD')) {
+        if (class_exists(DataObjectSorterController::class) && $singleton->hasExtension('DataObjectSorterDOD')) {
 
             /**
              * ### @@@@ START REPLACEMENT @@@@ ###
@@ -67,14 +68,14 @@ class CreateEcommerceVariationsField extends LiteralField
              * EXP: Check if the class name can still be used as such
              * ### @@@@ STOP REPLACEMENT @@@@ ###
              */
-            return \Sunnysideup\DataobjectSorter\DataObjectSorterController::popup_link($className = ProductAttributeType::class, $filterField = '', $filterValue = '', $linkText = 'Sort Types');
+            return DataObjectSorterController::popup_link($className = ProductAttributeType::class, $filterField = '', $filterValue = '', $linkText = 'Sort Types');
         }
     }
 
     public function ValueSorterLink()
     {
         $singleton = singleton(ProductAttributeValue::class);
-        if (class_exists(\Sunnysideup\DataobjectSorter\DataObjectSorterController::class) && $singleton->hasExtension('DataObjectSorterDOD')) {
+        if (class_exists(DataObjectSorterController::class) && $singleton->hasExtension('DataObjectSorterDOD')) {
 
             /**
              * ### @@@@ START REPLACEMENT @@@@ ###
@@ -84,7 +85,7 @@ class CreateEcommerceVariationsField extends LiteralField
              * EXP: Check if the class name can still be used as such
              * ### @@@@ STOP REPLACEMENT @@@@ ###
              */
-            return \Sunnysideup\DataobjectSorter\DataObjectSorterController::popup_link($className = ProductAttributeValue::class, $filterField = 'TypeChangeToId', $filterValue = 'ID', $linkText = 'Sort Values');
+            return DataObjectSorterController::popup_link($className = ProductAttributeValue::class, $filterField = 'TypeChangeToId', $filterValue = 'ID', $linkText = 'Sort Values');
         }
     }
 }

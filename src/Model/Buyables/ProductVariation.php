@@ -253,7 +253,7 @@ class ProductVariation extends DataObject implements BuyableModel, EditableEcomm
         return _t('ProductVariation.PRODUCTVARIATION', 'Product Variation');
     }
 
-    public function i18n_plural_name()
+    public function plural_name()
     {
         return _t('ProductVariation.PRODUCTVARIATIONS', 'Product Variations');
     }
@@ -342,64 +342,52 @@ class ProductVariation extends DataObject implements BuyableModel, EditableEcomm
                     $this->Product() ? $this->Product()->Title : _t('ProductVariation.NO_PRODUCT', 'none')
                 );
             } else {
-                $productField = new DropdownField('ProductID', _t('ProductVariation.PRODUCT', Product::class), Product::get()->map('ID', 'Title')->toArray());
+                $productField = DropdownField::create('ProductID', _t('ProductVariation.PRODUCT', Product::class), Product::get()->map('ID', 'Title')->toArray());
                 $productField->setEmptyString('(Select one)');
             }
         }
-        $fields = new FieldList(
-            new TabSet(
-                'Root',
-                new Tab(
-                    'Main',
-                    $productField,
-                    /**
-                     * ### @@@@ START REPLACEMENT @@@@ ###
-                     * WHY: automated upgrade
-                     * OLD: LinkField (case sensitive)
-                     * NEW: LinkField (COMPLEX)
-                     * EXP: You may need to run the following class: https://github.com/sunnysideup/silverstripe-migration-task/blob/master/src/Tasks/FixSheaDawsonLink.php
-                     * ### @@@@ STOP REPLACEMENT @@@@ ###
-                     */
-                    $fullNameLinkField = ReadonlyField::create('FullNameLink', _t('ProductVariation.FULLNAME', 'Full Name'), '<a href="' . $this->Link() . '">' . $this->FullName . '</a>'),
-                    /**
-                     * ### @@@@ START REPLACEMENT @@@@ ###
-                     * WHY: automated upgrade
-                     * OLD: new NumericField (case sensitive)
-                     * NEW: NumericField::create (COMPLEX)
-                     * EXP: check the number of decimals required and add as ->setScale(2)
-                     * ### @@@@ STOP REPLACEMENT @@@@ ###
-                     */
-
-                    /**
-                     * ### @@@@ START REPLACEMENT @@@@ ###
-                     * WHY: automated upgrade
-                     * OLD: NumericField::create (case sensitive)
-                     * NEW: NumericField::create (COMPLEX)
-                     * EXP: check the number of decimals required and add as ->setScale(2)
-                     * ### @@@@ STOP REPLACEMENT @@@@ ###
-                     */
-                    NumericField::create('Price', _t('ProductVariation.PRICE', 'Price')),
-                    new CheckboxField('AllowPurchase', _t('ProductVariation.ALLOWPURCHASE', 'Allow Purchase ?'))
-                ),
-                new Tab(
-                    'Details',
-                    new TextField('InternalItemID', _t('ProductVariation.INTERNALITEMID', 'Internal Item ID')),
-                    new TextField('Description', _t('ProductVariation.DESCRIPTION', 'Description (optional)'))
-                ),
-                new Tab(
-                    Image::class,
-                    /**
-                     * ### @@@@ START REPLACEMENT @@@@ ###
-                     * WHY: automated upgrade
-                     * OLD: UploadField('Image (case sensitive)
-                     * NEW: UploadField('Image (COMPLEX)
-                     * EXP: make sure that Image does not end up as Image::class where this is not required
-                     * ### @@@@ STOP REPLACEMENT @@@@ ###
-                     */
-                    new ProductProductImageUploadField(Image::class)
-                )
-            )
-        );
+        $fields = FieldList::create(TabSet::create('Root', Tab::create(
+            'Main',
+            $productField,
+            /**
+             * ### @@@@ START REPLACEMENT @@@@ ###
+             * WHY: automated upgrade
+             * OLD: LinkField (case sensitive)
+             * NEW: LinkField (COMPLEX)
+             * EXP: You may need to run the following class: https://github.com/sunnysideup/silverstripe-migration-task/blob/master/src/Tasks/FixSheaDawsonLink.php
+             * ### @@@@ STOP REPLACEMENT @@@@ ###
+             */
+            $fullNameLinkField = ReadonlyField::create('FullNameLink', _t('ProductVariation.FULLNAME', 'Full Name'), '<a href="' . $this->Link() . '">' . $this->FullName . '</a>'),
+            /**
+             * ### @@@@ START REPLACEMENT @@@@ ###
+             * WHY: automated upgrade
+             * OLD: new NumericField (case sensitive)
+             * NEW: NumericField::create (COMPLEX)
+             * EXP: check the number of decimals required and add as ->setScale(2)
+             * ### @@@@ STOP REPLACEMENT @@@@ ###
+             */
+            /**
+             * ### @@@@ START REPLACEMENT @@@@ ###
+             * WHY: automated upgrade
+             * OLD: NumericField::create (case sensitive)
+             * NEW: NumericField::create (COMPLEX)
+             * EXP: check the number of decimals required and add as ->setScale(2)
+             * ### @@@@ STOP REPLACEMENT @@@@ ###
+             */
+            NumericField::create('Price', _t('ProductVariation.PRICE', 'Price')),
+            CheckboxField::create('AllowPurchase', _t('ProductVariation.ALLOWPURCHASE', 'Allow Purchase ?'))
+        ), Tab::create('Details', TextField::create('InternalItemID', _t('ProductVariation.INTERNALITEMID', 'Internal Item ID')), TextField::create('Description', _t('ProductVariation.DESCRIPTION', 'Description (optional)'))), Tab::create(
+            Image::class,
+            /**
+             * ### @@@@ START REPLACEMENT @@@@ ###
+             * WHY: automated upgrade
+             * OLD: UploadField('Image (case sensitive)
+             * NEW: UploadField('Image (COMPLEX)
+             * EXP: make sure that Image does not end up as Image::class where this is not required
+             * ### @@@@ STOP REPLACEMENT @@@@ ###
+             */
+            ProductProductImageUploadField::create(Image::class)
+        )));
 
         /**
          * ### @@@@ START REPLACEMENT @@@@ ###
@@ -441,12 +429,12 @@ class ProductVariation extends DataObject implements BuyableModel, EditableEcomm
             $fields->addFieldToTab('Root.Details', NumericField::create('Weight', _t('ProductVariation.WEIGHT', 'Weight')));
         }
         if ($this->EcomConfig()->ProductsHaveModelNames) {
-            $fields->addFieldToTab('Root.Details', new TextField('Model', _t('ProductVariation.MODEL', 'Model')));
+            $fields->addFieldToTab('Root.Details', TextField::create('Model', _t('ProductVariation.MODEL', 'Model')));
         }
         if ($this->EcomConfig()->ProductsHaveQuantifiers) {
-            $fields->addFieldToTab('Root.Details', new TextField('Quantifier', _t('ProductVariation.QUANTIFIER', 'Quantifier (e.g. per kilo, per month, per dozen, each)')));
+            $fields->addFieldToTab('Root.Details', TextField::create('Quantifier', _t('ProductVariation.QUANTIFIER', 'Quantifier (e.g. per kilo, per month, per dozen, each)')));
         }
-        $fields->addFieldToTab('Root.Details', new ReadonlyField('FullSiteTreeSort', _t('Product.FULLSITETREESORT', 'Full sort index')));
+        $fields->addFieldToTab('Root.Details', ReadonlyField::create('FullSiteTreeSort', _t('Product.FULLSITETREESORT', 'Full sort index')));
         if ($product) {
             $types = $product->VariationAttributes();
             if ($this->ID) {
@@ -517,10 +505,7 @@ class ProductVariation extends DataObject implements BuyableModel, EditableEcomm
         }
         $fields->addFieldToTab(
             'Root.Main',
-            new LiteralField(
-                'AddToCartLink',
-                '<p class="message good"><a href="' . $this->AddLink() . '">' . _t('Product.ADD_TO_CART', 'add to cart') . '</a></p>'
-            )
+            LiteralField::create('AddToCartLink', '<p class="message good"><a href="' . $this->AddLink() . '">' . _t('Product.ADD_TO_CART', 'add to cart') . '</a></p>')
         );
         $this->extend('updateCMSFields', $fields);
 
@@ -595,7 +580,7 @@ class ProductVariation extends DataObject implements BuyableModel, EditableEcomm
             'Description' => $this->Description,
             'InternalItemID' => $this->InternalItemID,
             'Price' => $this->Price,
-            'WithProductTitle' => $noProductTitle ? false : true,
+            'WithProductTitle' => !$noProductTitle,
         ];
 
         /**
@@ -621,7 +606,7 @@ class ProductVariation extends DataObject implements BuyableModel, EditableEcomm
      */
     public function FullDescription()
     {
-        return $this->Title(true, false);
+        return $this->Title();
     }
 
     /**
@@ -631,7 +616,7 @@ class ProductVariation extends DataObject implements BuyableModel, EditableEcomm
      */
     public function ImgAltTag()
     {
-        return $this->Title(false, false);
+        return $this->Title();
     }
 
     /**
@@ -659,7 +644,7 @@ class ProductVariation extends DataObject implements BuyableModel, EditableEcomm
      * standard SS method
      * sets the FullName + FullSiteTreeSort of the variation.
      */
-    public function onBeforeWrite()
+    protected function onBeforeWrite()
     {
         //$this->currentStageOfRequest = Versioned::current_stage();
         //Versioned::set_reading_mode("");
@@ -694,17 +679,13 @@ class ProductVariation extends DataObject implements BuyableModel, EditableEcomm
                 }
             }
         }
-        if (($this->dbObject('FullName') !== $this->FullName) || ($this->dbObject('FullSiteTreeSort') !== $this->FullSiteTreeSort)) {
-            return true;
-        }
-
-        return false;
+        return ($this->dbObject('FullName') !== $this->FullName) || ($this->dbObject('FullSiteTreeSort') !== $this->FullSiteTreeSort);
     }
 
     /**
      * Standard SS Method.
      */
-    public function onAfterWrite()
+    protected function onAfterWrite()
     {
         parent::onAfterWrite();
         //clean up data???
@@ -729,7 +710,7 @@ class ProductVariation extends DataObject implements BuyableModel, EditableEcomm
      * Standard SS Method
      * Remove links to Attribute Values.
      */
-    public function onBeforeDelete()
+    protected function onBeforeDelete()
     {
         parent::onBeforeDelete();
         $this->AttributeValues()->removeAll();
@@ -742,7 +723,7 @@ class ProductVariation extends DataObject implements BuyableModel, EditableEcomm
      */
     public function AttributeProxy()
     {
-        $do = new DataObject();
+        $do = DataObject::create();
         if ($this->AttributeValues()->exists()) {
             foreach ($this->AttributeValues() as $value) {
                 $do->{'Val' . $value->Type()->ID} = $value->Value;
@@ -878,14 +859,11 @@ class ProductVariation extends DataObject implements BuyableModel, EditableEcomm
         if ($product) {
             $this->redirect($product->Link('viewversion/' . $product->ID . '/' . $version . '/'));
         } else {
-            $page = DataObject::get_one(
-                ErrorPage::class,
-                ['ErrorCode' => '404']
-            );
+            $page = ErrorPage::get()->setUseCache(true)->filter(['ErrorCode' => '404'])->first();
             if ($page) {
                 $this->redirect($page->Link());
 
-                return;
+                return null;
             }
         }
 
@@ -1230,7 +1208,7 @@ class ProductVariation extends DataObject implements BuyableModel, EditableEcomm
      */
     public function IsInCart()
     {
-        return $this->OrderItem() && $this->OrderItem()->Quantity > 0 ? true : false;
+        return $this->OrderItem() && $this->OrderItem()->Quantity > 0;
     }
 
     /**
@@ -1238,7 +1216,7 @@ class ProductVariation extends DataObject implements BuyableModel, EditableEcomm
      */
     public function EcomQuantityField()
     {
-        return new EcomQuantityField($this);
+        return EcomQuantityField::create($this);
     }
 
     /**
@@ -1283,7 +1261,7 @@ class ProductVariation extends DataObject implements BuyableModel, EditableEcomm
         return $this->getCalculatedPrice();
     }
 
-    public function getCalculatedPrice()
+    public function getCalculatedPrice(?bool $recalculate = false)
     {
         $price = $this->Price;
         $updatedPrice = $this->extend('updateCalculatedPrice', $price);
@@ -1299,12 +1277,12 @@ class ProductVariation extends DataObject implements BuyableModel, EditableEcomm
      *
      * @return Money
      */
-    public function CalculatedPriceAsMoney()
+    public function CalculatedPriceAsMoney(?bool $recalculate = false)
     {
         return $this->getCalculatedPriceAsMoney();
     }
 
-    public function getCalculatedPriceAsMoney()
+    public function getCalculatedPriceAsMoney(?bool $recalculate = false)
     {
         return EcommerceCurrency::get_money_object_from_order_currency($this->CalculatedPrice());
     }

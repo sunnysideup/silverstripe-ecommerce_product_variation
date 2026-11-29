@@ -6,6 +6,8 @@ use Sunnysideup\Ecommerce\Model\ProductOrderItem;
 
 class ProductVariation_OrderItem extends ProductOrderItem
 {
+    private static $table_name = 'ProductVariation_OrderItem';
+
     // ProductVariation Access Function
     public function ProductVariation($current = false)
     {

@@ -78,7 +78,7 @@ class ProductWithVariationDecoratorController extends Extension
      */
     public function Variations()
     {
-        $variations = $this->owner->dataRecord->Variations();
+        $variations = $this->getOwner()->dataRecord->Variations();
         if ($this->variationFilter && count($this->variationFilter)) {
             $variations = $variations->filter(['ID' => $this->variationFilter]);
         }
@@ -93,11 +93,11 @@ class ProductWithVariationDecoratorController extends Extension
      */
     public function VariationForm()
     {
-        if ($this->owner->canPurchase(null, true)) {
-            if ($this->owner->HasVariations()) {
+        if ($this->getOwner()->canPurchase(null, true)) {
+            if ($this->getOwner()->HasVariations()) {
                 $farray = [];
                 $requiredfields = [];
-                $attributes = $this->owner->VariationAttributes();
+                $attributes = $this->getOwner()->VariationAttributes();
                 if ($attributes) {
                     foreach ($attributes as $attribute) {
                         $options = $this->possibleValuesForAttributeType($attribute);
@@ -132,16 +132,13 @@ class ProductWithVariationDecoratorController extends Extension
             $fields->push(NumericField::create('Quantity', 'Quantity', 1)); //TODO: perhaps use a dropdown instead (elimiates need to use keyboard)
 
             $actions = FieldList::create(
-                new FormAction(
-                    'addVariation',
-                    _t('ProductWithVariationDecorator.ADDLINK', 'Add to cart')
-                )
+                FormAction::create('addVariation', _t('ProductWithVariationDecorator.ADDLINK', 'Add to cart'))
             );
             $requiredfields[] = 'Quantity';
             $requiredFieldsClass = RequiredFieldsValidator::class;
             $validator = $requiredFieldsClass::create($requiredfields);
             $form = Form::create(
-                $this->owner,
+                $this->getOwner(),
                 'VariationForm',
                 $fields,
                 $actions,
@@ -150,14 +147,14 @@ class ProductWithVariationDecoratorController extends Extension
             Requirements::themedCSS('sunnysideup/ecommerce_product_variation: variationsform', 'ecommerce_product_variation');
             //variation options json generation
             if (Config::inst()->get(ProductWithVariationDecoratorController::class, 'use_js_validation')
-                && $this->owner->HasVariations()
+                && $this->getOwner()->HasVariations()
             ) {
                 Requirements::javascript('sunnysideup/ecommerce_product_variation: ecommerce_product_variation/javascript/SelectEcommerceProductVariations.js');
                 $jsObjectName = $form->FormName() . 'Object';
                 Requirements::customScript(
                     '
                     var SelectEcommerceProductVariationsOptions = {};
-                    SelectEcommerceProductVariationsOptions[\'' . $form->FormName() . '\'] = ' . $this->owner->VariationsForSaleJSON() . ';'
+                    SelectEcommerceProductVariationsOptions[\'' . $form->FormName() . "'] = " . $this->getOwner()->VariationsForSaleJSON() . ';'
                 );
             }
 
@@ -167,9 +164,9 @@ class ProductWithVariationDecoratorController extends Extension
 
     public function addVariation($data, $form)
     {
-        if ($this->owner->HasVariations() && isset($data['ProductAttributes'])) {
+        if ($this->getOwner()->HasVariations() && isset($data['ProductAttributes'])) {
             $data['ProductAttributes'] = Convert::raw2sql($data['ProductAttributes']);
-            $variation = $this->owner->getVariationByAttributes($data['ProductAttributes']);
+            $variation = $this->getOwner()->getVariationByAttributes($data['ProductAttributes']);
             if ($variation) {
                 if ($variation->canPurchase()) {
                     $quantity = round($data['Quantity'], $variation->QuantityDecimals());
@@ -192,13 +189,13 @@ class ProductWithVariationDecoratorController extends Extension
                 $msg = _t('ProductWithVariationDecorator.VARIATIONNOTAVAILABLE', 'That option is not available.');
                 $status = 'bad';
             }
-        } elseif (! $this->owner->HasVariations()) {
-            $quantity = round($data['Quantity'], $this->owner->QuantityDecimals());
+        } elseif (! $this->getOwner()->HasVariations()) {
+            $quantity = round($data['Quantity'], $this->getOwner()->QuantityDecimals());
             if (! $quantity) {
                 $quantity = 1;
             }
-            ShoppingCart::singleton()->addBuyable($this->owner->dataRecord, $quantity);
-            if ($this->owner->IsInCart()) {
+            ShoppingCart::singleton()->addBuyable($this->getOwner()->dataRecord, $quantity);
+            if ($this->getOwner()->IsInCart()) {
                 $msg = _t('ProductWithVariationDecorator.SUCCESSFULLYADDED', 'Added to cart.');
                 $status = 'good';
             } else {
@@ -213,7 +210,7 @@ class ProductWithVariationDecoratorController extends Extension
             return ShoppingCart::singleton()->setMessageAndReturn($msg, $status);
         }
         ShoppingCart::singleton()->setMessageAndReturn($msg, $status, $form);
-        $this->owner->redirectBack();
+        $this->getOwner()->redirectBack();
     }
 
     /**
@@ -224,12 +221,12 @@ class ProductWithVariationDecoratorController extends Extension
      */
     public function AttributeValuesPerAttributeType()
     {
-        $types = $this->owner->VariationAttributes();
-        $arrayListOuter = new ArrayList();
+        $types = $this->getOwner()->VariationAttributes();
+        $arrayListOuter = ArrayList::create();
         if ($types->count()) {
             foreach ($types as $type) {
                 $values = $this->possibleValuesForAttributeType($type);
-                $arrayListInner = new ArrayList();
+                $arrayListInner = ArrayList::create();
                 foreach ($values as $value) {
                     $arrayListInner->push($value);
                 }
@@ -257,7 +254,7 @@ class ProductWithVariationDecoratorController extends Extension
         }
         $vals = ProductAttributeValue::get()
             ->where(
-                "\"TypeID\" = ${typeID} AND \"ProductVariation\".\"ProductID\" = " . $this->owner->ID . '  AND "ProductVariation"."AllowPurchase" = 1'
+                "\"TypeID\" = {$typeID} AND \"ProductVariation\".\"ProductID\" = " . $this->getOwner()->ID . '  AND "ProductVariation"."AllowPurchase" = 1'
             )
             ->sort(
                 [
@@ -297,9 +294,9 @@ class ProductWithVariationDecoratorController extends Extension
              * EXP: Check that the template location is still valid!
              * ### @@@@ STOP REPLACEMENT @@@@ ###
              */
-            return $this->owner->RenderWith('SelectVariationFromProductGroup');
+            return $this->getOwner()->RenderWith('SelectVariationFromProductGroup');
         }
-        $this->owner->redirect($this->owner->Link());
+        $this->getOwner()->redirect($this->getOwner()->Link());
 
         return [];
     }
@@ -313,7 +310,7 @@ class ProductWithVariationDecoratorController extends Extension
     {
         $array = explode(',', $request->param('ID'));
         if (is_array($array) && count($array)) {
-            $this->variationFilter = array_map('intval', $array);
+            $this->variationFilter = array_map(intval(...), $array);
         }
 
         return [];
@@ -324,6 +321,6 @@ class ProductWithVariationDecoratorController extends Extension
      */
     public function HasFilterForVariations()
     {
-        return $this->variationFilter && count($this->variationFilter) ? true : false;
+        return $this->variationFilter && count($this->variationFilter);
     }
 }

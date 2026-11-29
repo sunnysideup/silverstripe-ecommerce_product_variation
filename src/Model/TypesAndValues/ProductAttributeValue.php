@@ -101,11 +101,7 @@ class ProductAttributeValue extends DataObject implements EditableEcommerceObjec
                 ->filter(['ID' => $intValue, 'TypeID' => intval($type)])
                 ->first();
         } else {
-            $valueObj = DataObject::get_one(
-                ProductAttributeValue::class,
-                "(LOWER(\"Code\") = '${cleanedValue}' OR LOWER(\"Value\") = '${cleanedValue}') AND TypeID = " . intval($type),
-                $cacheDataObjectGetOne = false
-            );
+            $valueObj = ProductAttributeValue::get()->setUseCache($cacheDataObjectGetOne = false)->filter("(LOWER(\"Code\") = '{$cleanedValue}' OR LOWER(\"Value\") = '{$cleanedValue}') AND TypeID = " . intval($type))->first();
         }
         if ($valueObj) {
             return $valueObj;
@@ -125,7 +121,7 @@ class ProductAttributeValue extends DataObject implements EditableEcommerceObjec
         return _t('ProductAttributeValue.ATTRIBUTEVALUE', 'Variation Attribute Value');
     }
 
-    public function i18n_plural_name()
+    public function plural_name()
     {
         return _t('ProductAttributeValue.ATTRIBUTEVALUES', 'Variation Attribute Values');
     }
@@ -154,7 +150,7 @@ class ProductAttributeValue extends DataObject implements EditableEcommerceObjec
         $fields = parent::getCMSFields();
         $variationField = $fields->dataFieldByName(ProductVariation::class);
         if ($variationField) {
-            $variationField->setConfig(new GridFieldConfigForOrderItems());
+            $variationField->setConfig(GridFieldConfigForOrderItems::create());
         }
         $fields->AddFieldToTab(
             'Root.Advanced',
@@ -168,7 +164,7 @@ class ProductAttributeValue extends DataObject implements EditableEcommerceObjec
                         ->map('ID', 'FullTitle')->toArray()
             )
         );
-        $fields->AddFieldToTab('Root.Advanced', new ReadonlyField('MergeIntoNote', 'Merge Results Notes'));
+        $fields->AddFieldToTab('Root.Advanced', ReadonlyField::create('MergeIntoNote', 'Merge Results Notes'));
         return $fields;
     }
 
@@ -269,14 +265,14 @@ class ProductAttributeValue extends DataObject implements EditableEcommerceObjec
         return $typeName . ': ' . $this->Value . ' (' . $this->Code . ')';
     }
 
-    public function onBeforeDelete()
+    protected function onBeforeDelete()
     {
         parent::onBeforeDelete();
         //delete ProductVariation_AttributeValues were the Attribute Value does not exist.
         DB::query('DELETE FROM "ProductVariation_AttributeValues" WHERE "ProductVariation_AttributeValues"."ProductAttributeValueID" = ' . $this->ID);
     }
 
-    public function onBeforeWrite()
+    protected function onBeforeWrite()
     {
         parent::onBeforeWrite();
         if (! $this->Value) {
@@ -310,7 +306,7 @@ class ProductAttributeValue extends DataObject implements EditableEcommerceObjec
              * EXP: Check if the class name can still be used as such
              * ### @@@@ STOP REPLACEMENT @@@@ ###
              */
-            while (DataObject::get_one($className, ['Value' => $this->Value], $cacheDataObjectGetOne = false)) {
+            while ($className::get()->setUseCache($cacheDataObjectGetOne = false)->filter(['Value' => $this->Value])->first()) {
                 $this->Value = $this->i18n_singular_name() . '_' . $i;
                 $i++;
             }
@@ -323,7 +319,7 @@ class ProductAttributeValue extends DataObject implements EditableEcommerceObjec
     /**
      * Event handler called after writing to the database.
      */
-    public function onAfterWrite()
+    protected function onAfterWrite()
     {
         parent::onAfterWrite();
         if ($this->MergeIntoID) {
