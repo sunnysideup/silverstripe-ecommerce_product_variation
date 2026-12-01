@@ -1294,7 +1294,7 @@ class ProductVariation extends DataObject implements BuyableModel, EditableEcomm
      *
      * @return bool
      */
-    public function canPurchase(Member $member = null, $checkPrice = true)
+    public function canPurchase(?Member $member = null, $checkPrice = true)
     {
         $config = $this->EcomConfig();
         if ($config->ShopClosed) {
